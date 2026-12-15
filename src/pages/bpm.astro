@@ -65,8 +65,9 @@
         </div>
 
         <h3>Spread of tempos</h3>
+        <p class="muted small-print">Give each range a weight. A range with weight 2 gets twice the time of one with weight 1.</p>
+        <div class="row head" aria-hidden="true"><span class="range-head">BPM range</span><span class="weight-head">Weight</span><span class="share-head">Share</span></div>
         <div id="rows"></div>
-        <p class="muted small-print" id="pct-total"></p>
         <button type="button" id="add-row" class="link">+ Add a range</button>
 
         <div class="fields">
@@ -79,9 +80,15 @@
               <option value="sections">In range order (top row first)</option>
             </select>
           </label>
-          <label class="check"><input type="checkbox" id="skip-recent" checked /> Avoid songs from my last <input type="number" id="skip-count" value="2" min="1" max="10" inputmode="numeric" /> playlists</label>
+          <label class="check"><input type="checkbox" id="skip-recent" checked /> Don't repeat songs from my last <input type="number" id="skip-count" value="2" min="1" max="10" inputmode="numeric" /> saved playlists</label>
+          <p class="muted small-print hint">Counts playlists saved to Spotify from this phone or computer. If there aren't enough other songs at a tempo, it reuses them.</p>
         </div>
-        <button type="button" id="build" class="big">Build playlist</button>
+        <div class="buttons">
+          <button type="button" id="build" class="big">Build playlist</button>
+          <button type="button" id="save-settings" class="secondary">Save these settings</button>
+          <button type="button" id="delete-settings" class="link" hidden>Delete these settings</button>
+        </div>
+        <p id="settings-status" class="status"></p>
         <p id="build-status" class="status"></p>
       </section>
 
@@ -93,9 +100,11 @@
         <ol id="song-list"></ol>
         <div class="fields">
           <label>Name <input id="playlist-name" /></label>
+          <label class="check"><input type="checkbox" id="new-playlist" /> Keep this one: save it as a new playlist</label>
+          <p class="muted small-print hint">Normally this replaces the songs in your one practice playlist, so it doesn't pile up. Tick the box to keep this list as its own playlist.</p>
         </div>
         <div class="buttons">
-          <button type="button" id="save" class="big">Save to Spotify</button>
+          <button type="button" id="save" class="big">Put in my practice playlist</button>
           <button type="button" class="secondary" onclick="document.getElementById('build').click()">Shuffle again</button>
         </div>
         <p id="save-status" class="status"></p>
@@ -120,6 +129,7 @@
         --ok: #3d5a2a;
       }
       *, *::before, *::after { box-sizing: border-box; }
+      [hidden] { display: none !important; }
       body {
         margin: 0;
         background: var(--cream);
@@ -163,11 +173,17 @@
       .fields label { display: flex; flex-direction: column; font-size: 0.9rem; color: var(--muted); gap: 0.2rem; }
       .fields label.check { flex-direction: row; align-items: center; gap: 0.4rem; color: var(--ink); font-size: 1rem; }
       #minutes, #skip-count { width: 4.5rem; }
+      .fields .hint { width: 100%; margin-top: -0.5rem; }
       #playlist-name { min-width: 16rem; }
       .row { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; padding: 0.4rem 0; border-bottom: 1px dashed var(--rule); }
       .row input { width: 3.6rem; padding: 0.35rem 0.3rem; text-align: center; }
       .row .unit { color: var(--muted); font-size: 0.9rem; }
-      .row .avail { font-size: 0.85rem; width: 100%; }
+      .row .avail { font-size: 0.85rem; width: 100%; color: var(--muted); }
+      .row .share { width: 2.8rem; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .row.head { border: none; padding: 0; font-size: 0.8rem; color: var(--muted); flex-wrap: nowrap; }
+      .row.head .range-head { width: 10.4rem; }
+      .row.head .weight-head { width: 3.6rem; text-align: center; }
+      .row.head .share-head { width: 2.8rem; text-align: right; margin-left: 0.3rem; }
       .status { white-space: pre-line; margin: 0.5rem 0 0; min-height: 0; }
       .status:empty { display: none; }
       .status.error { color: var(--error); }

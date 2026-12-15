@@ -11,17 +11,18 @@ export function shuffle(list, rand = Math.random) {
 }
 
 // songs: [{ uri, bpm, durationMs, ... }]
-// rows: [{ min, max, pct }]  (max is inclusive; a "200" song fits 190–200 and 200–230)
+// rows: [{ min, max, weight }]. Weights are relative: 2 and 1 means two thirds and one third.
+// max is inclusive; a "200" song fits 190–200 and 200–230.
 // avoid: Set of uris to skip if there are enough other songs
 // Returns { songs: [...picked, each with .row], shortRows: [row indexes that ran out] }
 export function pickSongs(songs, rows, minutes, { avoid = new Set(), rand = Math.random } = {}) {
-  const totalPct = rows.reduce((s, r) => s + (Number(r.pct) || 0), 0) || 1;
+  const totalWeight = rows.reduce((s, r) => s + (Number(r.weight) || 0), 0) || 1;
   const used = new Set();
   const picked = [];
   const shortRows = [];
 
   rows.forEach((row, rowIndex) => {
-    const targetMs = ((Number(row.pct) || 0) / totalPct) * minutes * 60000;
+    const targetMs = ((Number(row.weight) || 0) / totalWeight) * minutes * 60000;
     if (targetMs <= 0) return;
     const fits = songs.filter((s) => s.bpm >= row.min && s.bpm <= row.max && !used.has(s.uri));
     // Fresh songs first (shuffled), then recently used ones (shuffled) as a fallback.

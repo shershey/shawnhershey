@@ -70,45 +70,46 @@ export const categories = [
   },
 ];
 
-// Starting points for the "spread" of tempos. Each row is a BPM range and the
-// share of the session's time it gets. Tweak these freely.
+// Starting points for the "spread" of tempos. Each row is a BPM range and its
+// weight: a range with weight 2 gets twice the time of a range with weight 1.
+// Tweak these freely.
 export const presets = {
   swing: [
     {
       name: 'Balboa practice',
       order: 'mixed',
       rows: [
-        { min: 150, max: 180, pct: 20 },
-        { min: 190, max: 220, pct: 40 },
-        { min: 230, max: 260, pct: 30 },
-        { min: 270, max: 320, pct: 10 },
+        { min: 150, max: 180, weight: 2 },
+        { min: 190, max: 220, weight: 4 },
+        { min: 230, max: 260, weight: 3 },
+        { min: 270, max: 320, weight: 1 },
       ],
     },
     {
       name: 'Slow Balboa focus',
       order: 'mixed',
       rows: [
-        { min: 50, max: 100, pct: 35 },
-        { min: 110, max: 150, pct: 30 },
-        { min: 160, max: 210, pct: 35 },
+        { min: 50, max: 100, weight: 1 },
+        { min: 110, max: 150, weight: 1 },
+        { min: 160, max: 210, weight: 1 },
       ],
     },
     {
       name: 'Build up and cool down',
       order: 'wave',
       rows: [
-        { min: 160, max: 190, pct: 30 },
-        { min: 200, max: 230, pct: 40 },
-        { min: 240, max: 280, pct: 30 },
+        { min: 160, max: 190, weight: 3 },
+        { min: 200, max: 230, weight: 4 },
+        { min: 240, max: 280, weight: 3 },
       ],
     },
     {
       name: 'Ramp (slow to fast)',
       order: 'ramp',
       rows: [
-        { min: 130, max: 180, pct: 30 },
-        { min: 190, max: 240, pct: 40 },
-        { min: 250, max: 320, pct: 30 },
+        { min: 130, max: 180, weight: 3 },
+        { min: 190, max: 240, weight: 4 },
+        { min: 250, max: 320, weight: 3 },
       ],
     },
   ],
@@ -117,9 +118,9 @@ export const presets = {
       name: 'Ballroomin practice',
       order: 'mixed',
       rows: [
-        { min: 40, max: 60, pct: 25 },
-        { min: 70, max: 90, pct: 45 },
-        { min: 100, max: 120, pct: 30 },
+        { min: 40, max: 60, weight: 1 },
+        { min: 70, max: 90, weight: 2 },
+        { min: 100, max: 120, weight: 1 },
       ],
     },
   ],
@@ -128,9 +129,9 @@ export const presets = {
       name: 'Shuffle practice',
       order: 'mixed',
       rows: [
-        { min: 60, max: 90, pct: 30 },
-        { min: 100, max: 130, pct: 45 },
-        { min: 140, max: 160, pct: 25 },
+        { min: 60, max: 90, weight: 1 },
+        { min: 100, max: 130, weight: 2 },
+        { min: 140, max: 160, weight: 1 },
       ],
     },
   ],
