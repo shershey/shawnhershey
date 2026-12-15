@@ -100,9 +100,11 @@
         <ol id="song-list"></ol>
         <div class="fields">
           <label>Name <input id="playlist-name" /></label>
+          <label class="check"><input type="checkbox" id="new-playlist" /> Keep this one: save it as a new playlist</label>
+          <p class="muted small-print hint">Normally this replaces the songs in your one practice playlist, so it doesn't pile up. Tick the box to keep this list as its own playlist.</p>
         </div>
         <div class="buttons">
-          <button type="button" id="save" class="big">Save to Spotify</button>
+          <button type="button" id="save" class="big">Put in my practice playlist</button>
           <button type="button" class="secondary" onclick="document.getElementById('build').click()">Shuffle again</button>
         </div>
         <p id="save-status" class="status"></p>

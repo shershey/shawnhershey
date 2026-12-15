@@ -374,6 +374,10 @@ $('#song-list').addEventListener('click', (e) => {
   renderResult();
 });
 
+const PRACTICE_MARKER = '[bpm-practice]';
+$('#new-playlist').addEventListener('change', () => {
+  $('#save').textContent = $('#new-playlist').checked ? 'Save as a new playlist' : 'Put in my practice playlist';
+});
 $('#save').addEventListener('click', async () => {
   const st = $('#save-status');
   if (!result?.songs.length) return;
@@ -384,16 +388,26 @@ $('#save').addEventListener('click', async () => {
   try {
     const pcts = shares(result.rows);
     const rows = result.rows.map((r, i) => `${r.min}-${r.max} ${Math.round(pcts[i])}%`).join(', ');
-    const url = await spotify.createPlaylist(
-      $('#playlist-name').value || 'Practice',
-      `Made with shawnhershey.com/bpm · ${rows}`,
-      result.songs.map((s) => s.uri),
-    );
+    const name = $('#playlist-name').value || 'Practice';
+    const uris = result.songs.map((s) => s.uri);
+    let url;
+    if ($('#new-playlist').checked) {
+      // A keeper: its own playlist, never reused.
+      ({ url } = await spotify.createPlaylist(name, `Made with shawnhershey.com/bpm · ${rows}`, uris));
+    } else {
+      // The practice playlist: one per Spotify account, refilled each time. The marker in
+      // its description lets any phone or computer find it again. It's looked up in the
+      // library each time, so if you remove it in Spotify, a fresh one is made.
+      const description = `Made with shawnhershey.com/bpm · ${rows} · ${PRACTICE_MARKER}`;
+      const id = await spotify.findMyPlaylist(PRACTICE_MARKER);
+      if (id) url = await spotify.replacePlaylist(id, name, description, uris);
+      if (!url) ({ url } = await spotify.createPlaylist(name, description, uris));
+    }
     const history = store.get('bpm.history', []);
     history.push(result.songs.map((s) => s.uri));
     store.set('bpm.history', history.slice(-10));
     st.className = 'status ok';
-    st.innerHTML = `Saved. <a href="${esc(url)}" target="_blank" rel="noopener">Open in Spotify</a>`;
+    st.innerHTML = `${$('#new-playlist').checked ? 'Saved as a new playlist' : 'Your practice playlist now has these songs'}. <a href="${esc(url)}" target="_blank" rel="noopener">Open in Spotify</a>`;
   } catch (e) {
     status(st, e.message, 'error');
   } finally {

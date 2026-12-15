@@ -186,7 +186,55 @@ export async function playlistName(id) {
   return p.name;
 }
 
-// Creates a private playlist with these songs; returns its Spotify URL.
+const playlistUrl = (p) => p.external_urls?.spotify || `https://open.spotify.com/playlist/${p.id}`;
+
+// Adds songs to the end of a playlist (100 at a time). With replace, the first
+// batch replaces whatever the playlist had.
+async function putSongs(id, uris, replace) {
+  for (let i = 0; i < Math.max(uris.length, replace ? 1 : 0); i += 100) {
+    const chunk = uris.slice(i, i + 100);
+    const method = replace && i === 0 ? 'PUT' : 'POST';
+    try {
+      await api(`/playlists/${id}/items`, { method, body: { uris: chunk } });
+    } catch (e) {
+      if (!(e instanceof ApiError) || e.status !== 404) throw e;
+      await api(`/playlists/${id}/tracks`, { method, body: { uris: chunk } });
+    }
+  }
+}
+
+// Finds one of the user's own playlists whose description contains marker.
+export async function findMyPlaylist(marker) {
+  const me = await api('/me');
+  let page = await api('/me/playlists?limit=50');
+  for (;;) {
+    const hit = (page.items || []).find((p) => p && p.owner?.id === me.id && (p.description || '').includes(marker));
+    if (hit) return hit.id;
+    if (!page.next) return null;
+    page = await api(page.next);
+  }
+}
+
+// Swaps the songs (and name/description) of an existing playlist. Returns its URL,
+// or null if the playlist is gone (deleted in Spotify) so the caller can make a new one.
+export async function replacePlaylist(id, name, description, uris) {
+  let playlist;
+  try {
+    playlist = await api(`/playlists/${id}?fields=id,external_urls,owner`);
+  } catch (e) {
+    if (e instanceof ApiError && [403, 404].includes(e.status)) return null;
+    throw e;
+  }
+  try {
+    await api(`/playlists/${id}`, { method: 'PUT', body: { name, description } });
+  } catch {
+    // Renaming is a nicety; the songs matter.
+  }
+  await putSongs(id, uris, true);
+  return playlistUrl(playlist);
+}
+
+// Creates a private playlist with these songs; returns { id, url }.
 export async function createPlaylist(name, description, uris) {
   let playlist;
   try {
@@ -199,14 +247,6 @@ export async function createPlaylist(name, description, uris) {
       body: { name, description, public: false },
     });
   }
-  for (let i = 0; i < uris.length; i += 100) {
-    const chunk = uris.slice(i, i + 100);
-    try {
-      await api(`/playlists/${playlist.id}/items`, { method: 'POST', body: { uris: chunk } });
-    } catch (e) {
-      if (!(e instanceof ApiError) || e.status !== 404) throw e;
-      await api(`/playlists/${playlist.id}/tracks`, { method: 'POST', body: { uris: chunk } });
-    }
-  }
-  return playlist.external_urls?.spotify || `https://open.spotify.com/playlist/${playlist.id}`;
+  await putSongs(playlist.id, uris, false);
+  return { id: playlist.id, url: playlistUrl(playlist) };
 }
