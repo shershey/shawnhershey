@@ -31,6 +31,8 @@ Warm, classic, **vintage 1930s–40s swing** feel. Not trendy, not a generic mod
   - Rendered as **vintage travel tickets** with a "Right now" hero; each stop's end date is inferred from the next stop.
   - **Gotcha:** its `<style>` is `is:global` namespaced under `.wsx` — because the tickets are injected at runtime by JS, Astro's default scoped styles would NOT apply to them.
 
+- `src/pages/bpm.astro` → **/bpm**, a hidden (not in the nav, `noindex`) practice-playlist builder for Shawn's teaching. Reads his Spotify BPM playlists (listed in `src/data/bpm-playlists.js`, with tempo-spread presets), picks songs to match a spread of BPMs, and saves a private Spotify playlist. All client-side: Spotify sign-in uses PKCE with a Client ID stored in the browser, no server or secret. Logic in `src/scripts/bpm/` (`build.js` is pure and Node-testable). `/bpm/?demo` uses made-up songs. Spotify's Development Mode: the app owner needs Premium, max 5 users.
+
 ## Conventions
 
 - **Mobile-first**; keep it fast and simple.
