@@ -1,201 +1,38 @@
 ---
-// Practice-music builder: pick a spread of tempos, get a Spotify playlist.
-// Not linked from the site nav on purpose (a personal teaching tool).
-// Songs come from the BPM playlists in src/data/bpm-playlists.js.
+// The BPM practice-music builder moved to nycbalboa.com/bpm. This page forwards
+// there and brings along the small settings saved in this browser (Client ID,
+// saved spreads, exact BPMs, recent playlists) in the #move= part of the address,
+// which browsers never send to a server. The song list itself is re-read from Spotify.
 ---
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>Practice Music by BPM</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet" />
+    <title>Moved to nycbalboa.com/bpm</title>
+    <noscript><meta http-equiv="refresh" content="0; url=https://nycbalboa.com/bpm/" /></noscript>
+    <script is:inline>
+      (function () {
+        var target = 'https://nycbalboa.com/bpm/' + location.search;
+        try {
+          var get = function (k) { var v = localStorage.getItem(k); return v == null ? undefined : JSON.parse(v); };
+          var data = {
+            clientId: localStorage.getItem('bpm.clientId') || undefined,
+            saved: get('bpm.saved'),
+            overrides: get('bpm.overrides'),
+            history: get('bpm.history'),
+            last: get('bpm.last'),
+          };
+          var json = JSON.stringify(data);
+          if (json !== '{}') {
+            target += '#move=' + btoa(unescape(encodeURIComponent(json))).replace(/\+/g, '-').replace(/\//g, '_');
+          }
+        } catch (e) {}
+        location.replace(target);
+      })();
+    </script>
   </head>
   <body>
-    <header>
-      <h1>Practice Music <span>by BPM</span></h1>
-    </header>
-
-    <main>
-      <p id="demo-note" class="card note" hidden>
-        Sample mode: made-up songs so you can try the builder. <a href="/bpm/">Use my real Spotify playlists</a>
-      </p>
-
-      <section id="setup" class="card" hidden>
-        <h2>Connect Spotify</h2>
-        <ol class="steps">
-          <li>Go to <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, sign in with your Spotify account and press <b>Create app</b>.</li>
-          <li>Name: anything (e.g. "Practice by BPM"). Description: anything.</li>
-          <li>Redirect URI: paste this exactly, then press <b>Add</b>:
-            <div class="copy-line"><code id="redirect-uri"></code> <button type="button" id="copy-redirect" class="small">Copy</button></div>
-          </li>
-          <li>Under "Which API/SDKs are you planning to use?" tick <b>Web API</b>, agree to the terms, and <b>Save</b>.</li>
-          <li>Open the app's <b>Settings</b>, copy the <b>Client ID</b> and paste it here:
-            <div class="copy-line">
-              <input id="client-id" autocomplete="off" spellcheck="false" placeholder="Client ID" />
-              <button type="button" id="save-client-id" class="small">Save</button>
-            </div>
-          </li>
-          <li><button type="button" id="connect">Connect to Spotify</button></li>
-        </ol>
-        <p class="muted small-print">Spotify only lets the app's owner (who needs Premium) and up to 5 people added under the app's <b>User Management</b> use it. To let a co-teacher in, add their Spotify email there.</p>
-        <p id="setup-status" class="status"></p>
-      </section>
-
-      <section class="card">
-        <h2>Your songs</h2>
-        <p id="library-summary"></p>
-        <div class="buttons">
-          <button type="button" id="update-library">Update from Spotify</button>
-          <button type="button" id="export-library" class="secondary">Save to a file</button>
-          <label class="secondary button">Load a file<input type="file" id="import-library" accept=".json,application/json" hidden /></label>
-        </div>
-        <p id="library-status" class="status"></p>
-        <p id="account" class="muted small-print" hidden>Connected to Spotify. <button type="button" id="sign-out" class="link">Disconnect</button></p>
-      </section>
-
-      <section class="card">
-        <h2>Build a practice playlist</h2>
-        <div class="fields">
-          <label>Style <select id="cat"></select></label>
-          <label>Start from <select id="preset"></select></label>
-          <label>Minutes <input type="number" id="minutes" value="60" min="5" step="5" inputmode="numeric" /></label>
-        </div>
-
-        <h3>Spread of tempos</h3>
-        <p class="muted small-print">Give each range a weight. A range with weight 2 gets twice the time of one with weight 1.</p>
-        <div class="row head" aria-hidden="true"><span class="range-head">BPM range</span><span class="weight-head">Weight</span><span class="share-head">Share</span></div>
-        <div id="rows"></div>
-        <button type="button" id="add-row" class="link">+ Add a range</button>
-
-        <div class="fields">
-          <label>Order
-            <select id="order">
-              <option value="mixed">Mixed (fast songs spread out)</option>
-              <option value="wave">Build up, then cool down</option>
-              <option value="waves2">Two waves</option>
-              <option value="ramp">Slow to fast</option>
-              <option value="sections">In range order (top row first)</option>
-            </select>
-          </label>
-          <label class="check"><input type="checkbox" id="skip-recent" checked /> Don't repeat songs from my last <input type="number" id="skip-count" value="2" min="1" max="10" inputmode="numeric" /> saved playlists</label>
-          <p class="muted small-print hint">Counts playlists saved to Spotify from this phone or computer. If there aren't enough other songs at a tempo, it reuses them.</p>
-        </div>
-        <div class="buttons">
-          <button type="button" id="build" class="big">Build playlist</button>
-          <button type="button" id="save-settings" class="secondary">Save these settings</button>
-          <button type="button" id="delete-settings" class="link" hidden>Delete these settings</button>
-        </div>
-        <p id="settings-status" class="status"></p>
-        <p id="build-status" class="status"></p>
-      </section>
-
-      <section id="result" class="card" hidden>
-        <h2>Your playlist <span id="result-summary" class="muted"></span></h2>
-        <svg id="chart" role="img" aria-label="Tempo of each song in play order" preserveAspectRatio="none"></svg>
-        <p id="chart-range" class="muted small-print"></p>
-        <p class="muted small-print">Tap a BPM to set a song's exact tempo. Swap picks another song in the same range.</p>
-        <ol id="song-list"></ol>
-        <div class="fields">
-          <label>Name <input id="playlist-name" /></label>
-          <label class="check"><input type="checkbox" id="new-playlist" /> Keep this one: save it as a new playlist</label>
-          <p class="muted small-print hint">Normally this replaces the songs in your one practice playlist, so it doesn't pile up. Tick the box to keep this list as its own playlist.</p>
-        </div>
-        <div class="buttons">
-          <button type="button" id="save" class="big">Put in my practice playlist</button>
-          <button type="button" class="secondary" onclick="document.getElementById('build').click()">Shuffle again</button>
-        </div>
-        <p id="save-status" class="status"></p>
-      </section>
-    </main>
-
-    <script>
-      import '../scripts/bpm/app.js';
-    </script>
-
-    <style is:global>
-      :root {
-        --cream: #f7f2ea;
-        --ink: #1e1a16;
-        --gold: #e8c97e;
-        --gold-ink: #94631f;
-        --brown: #7a4f1e;
-        --brown-dark: #5a3e1b;
-        --muted: #6f5c43;
-        --rule: #d4c4a0;
-        --error: #8f2d1f;
-        --ok: #3d5a2a;
-      }
-      *, *::before, *::after { box-sizing: border-box; }
-      [hidden] { display: none !important; }
-      body {
-        margin: 0;
-        background: var(--cream);
-        color: var(--ink);
-        font-family: 'Source Sans 3', Georgia, sans-serif;
-        font-size: 1.05rem;
-        line-height: 1.5;
-      }
-      header { background: var(--ink); padding: 1rem 1.25rem; }
-      h1 { margin: 0; font-family: 'Playfair Display', Georgia, serif; color: var(--gold); font-size: 1.6rem; font-weight: 700; }
-      h1 span { color: var(--cream); font-weight: 400; }
-      h2 { font-family: 'Playfair Display', Georgia, serif; font-size: 1.3rem; margin: 0 0 0.75rem; }
-      h3 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold-ink); margin: 1rem 0 0.5rem; }
-      main { max-width: 760px; margin: 0 auto; padding: 1rem; }
-      a { color: var(--brown); }
-      .card { background: #fffdf8; border: 1px solid var(--rule); border-radius: 6px; padding: 1rem 1.1rem; margin-bottom: 1rem; }
-      .note { background: #fbf3dc; }
-      .muted { color: var(--muted); }
-      .small-print { font-size: 0.9rem; }
-      .steps { padding-left: 1.3rem; }
-      .steps li { margin-bottom: 0.7rem; }
-      .copy-line { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin-top: 0.3rem; }
-      code { background: #f0e7d6; padding: 0.15rem 0.4rem; border-radius: 3px; word-break: break-all; }
-      input, select { font: inherit; padding: 0.35rem 0.45rem; border: 1px solid var(--rule); border-radius: 4px; background: #fff; color: var(--ink); max-width: 100%; }
-      #client-id { flex: 1; min-width: 14rem; }
-      button, .button {
-        font: inherit; font-weight: 600; cursor: pointer;
-        background: var(--brown); color: var(--cream); border: 1px solid var(--brown);
-        border-radius: 4px; padding: 0.45rem 0.9rem; display: inline-block;
-      }
-      button:hover, .button:hover { background: var(--brown-dark); }
-      button:disabled { opacity: 0.5; cursor: default; }
-      button.secondary, .button.secondary { background: transparent; color: var(--brown); }
-      button.secondary:hover, .button.secondary:hover { background: #f0e7d6; }
-      button.small { padding: 0.25rem 0.6rem; font-size: 0.9rem; }
-      button.big { font-size: 1.1rem; padding: 0.6rem 1.2rem; }
-      button.link { background: none; border: none; color: var(--brown); padding: 0.2rem 0.3rem; font-weight: 600; }
-      button.link:hover { text-decoration: underline; background: none; }
-      .buttons { display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0.75rem 0 0.25rem; }
-      .fields { display: flex; gap: 0.75rem 1rem; flex-wrap: wrap; margin: 0.5rem 0 1rem; }
-      .fields label { display: flex; flex-direction: column; font-size: 0.9rem; color: var(--muted); gap: 0.2rem; }
-      .fields label.check { flex-direction: row; align-items: center; gap: 0.4rem; color: var(--ink); font-size: 1rem; }
-      #minutes, #skip-count { width: 4.5rem; }
-      .fields .hint { width: 100%; margin-top: -0.5rem; }
-      #playlist-name { min-width: 16rem; }
-      .row { display: flex; align-items: center; gap: 0.3rem; flex-wrap: wrap; padding: 0.4rem 0; border-bottom: 1px dashed var(--rule); }
-      .row input { width: 3.6rem; padding: 0.35rem 0.3rem; text-align: center; }
-      .row .unit { color: var(--muted); font-size: 0.9rem; }
-      .row .avail { font-size: 0.85rem; width: 100%; color: var(--muted); }
-      .row .share { width: 2.8rem; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-      .row.head { border: none; padding: 0; font-size: 0.8rem; color: var(--muted); flex-wrap: nowrap; }
-      .row.head .range-head { width: 10.4rem; }
-      .row.head .weight-head { width: 3.6rem; text-align: center; }
-      .row.head .share-head { width: 2.8rem; text-align: right; margin-left: 0.3rem; }
-      .status { white-space: pre-line; margin: 0.5rem 0 0; min-height: 0; }
-      .status:empty { display: none; }
-      .status.error { color: var(--error); }
-      .status.ok { color: var(--ok); }
-      #chart { width: 100%; height: 100px; display: block; margin: 0.25rem 0 0.2rem; }
-      #chart rect { fill: var(--brown); }
-      #chart rect:hover { fill: var(--gold-ink); }
-      #song-list { list-style: none; padding: 0; margin: 0 0 1rem; }
-      #song-list li { display: flex; align-items: center; gap: 0.6rem; padding: 0.45rem 0; border-bottom: 1px solid #efe5d2; }
-      #song-list .bpm { min-width: 3.3rem; padding: 0.3rem 0.4rem; background: #f0e7d6; color: var(--ink); border: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
-      #song-list .title { flex: 1; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
-      #song-list .actions { white-space: nowrap; }
-    </style>
+    <p>This page moved to <a href="https://nycbalboa.com/bpm/">nycbalboa.com/bpm</a>.</p>
   </body>
 </html>
